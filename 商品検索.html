@@ -1,0 +1,1936 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>商品検索アプリ（公開デモ版）</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%233b82f6'/%3E%3Cstop offset='100%25' stop-color='%2322d3ee'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='2' y='2' width='60' height='60' rx='14' fill='url(%23bg)'/%3E%3Crect x='11' y='32' width='42' height='14' rx='7' fill='white'/%3E%3Ccircle cx='35' cy='39' r='1.5' fill='%2322d3ee'/%3E%3Ccircle cx='40' cy='39' r='1.5' fill='%2322d3ee'/%3E%3Ccircle cx='45' cy='39' r='1.5' fill='%2322d3ee'/%3E%3Ccircle cx='22' cy='26' r='11' fill='white' stroke='%233b82f6' stroke-width='2.5'/%3E%3Cline x1='30' y1='34' x2='36' y2='40' stroke='white' stroke-width='3.5' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  [hidden] { display: none !important; }
+  :root {
+    --primary: #2563eb;
+    --primary-dark: #1e40af;
+    --primary-light: #dbeafe;
+    --accent: #f59e0b;
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --text: #0f172a;
+    --text-sub: #64748b;
+    --border: #e2e8f0;
+    --success: #10b981;
+    --warning: #f59e0b;
+    --danger: #ef4444;
+    --supplier-main: #ecfdf5;
+    --supplier-sub: #fef3c7;
+  }
+  html, body {
+    height: 100%;
+    font-family: "Yu Gothic UI", "Meiryo", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 15px;
+    line-height: 1.6;
+  }
+  .app { min-height: 100vh; display: flex; flex-direction: column; }
+
+  .app-header {
+    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+    color: white;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    flex-shrink: 0;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 700; }
+  .logo-icon { font-size: 28px; }
+  .tabs { display: flex; gap: 4px; margin-left: 16px; flex: 1; }
+  .tab {
+    background: rgba(255,255,255,0.1);
+    color: white;
+    border: none;
+    padding: 10px 18px;
+    border-radius: 8px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s;
+    font-family: inherit;
+  }
+  .tab:hover { background: rgba(255,255,255,0.2); }
+  .tab.active { background: white; color: var(--primary); }
+  .status {
+    background: rgba(255,255,255,0.15);
+    padding: 8px 14px;
+    border-radius: 20px;
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .status.loaded { background: rgba(16, 185, 129, 0.3); }
+  .dict-btn {
+    background: rgba(255,255,255,0.15);
+    color: white;
+    border: none;
+    padding: 8px 14px;
+    border-radius: 18px;
+    cursor: pointer;
+    font-size: 13px;
+    font-family: inherit;
+    font-weight: 600;
+    margin-right: 8px;
+  }
+  .dict-btn:hover { background: rgba(255,255,255,0.28); }
+  .dict-textarea {
+    width: 100%;
+    padding: 14px 16px;
+    border: 2px solid var(--border);
+    border-radius: 10px;
+    font-family: "Consolas", "Yu Gothic UI", monospace;
+    font-size: 14px;
+    line-height: 1.7;
+    resize: vertical;
+    outline: none;
+    box-sizing: border-box;
+    margin-bottom: 10px;
+    min-height: 200px;
+  }
+  .dict-textarea:focus { border-color: var(--primary); }
+  .dict-meta {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 14px;
+    font-size: 12px;
+    color: var(--text-sub);
+    flex-wrap: wrap;
+  }
+  .dict-hint { font-size: 11px; color: var(--text-sub); }
+
+  .panel { display: none; padding: 24px; flex: 1; }
+  .panel.active { display: block; }
+
+  .cache-option { max-width: 720px; margin: 40px auto -20px; text-align: center; }
+  .cache-load-btn {
+    background: linear-gradient(135deg, var(--success) 0%, #059669 100%);
+    color: white;
+    border: none;
+    padding: 18px 28px;
+    border-radius: 14px;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 16px;
+    box-shadow: 0 6px 16px rgba(16, 185, 129, 0.3);
+    transition: all 0.15s;
+    display: inline-flex;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+    max-width: 480px;
+    justify-content: center;
+  }
+  .cache-load-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(16, 185, 129, 0.4); }
+  .cache-icon { font-size: 32px; }
+  .cache-text { display: flex; flex-direction: column; align-items: flex-start; }
+  .cache-text b { font-size: 17px; font-weight: 700; }
+  .cache-text small { font-size: 12px; opacity: 0.9; margin-top: 2px; }
+  .cache-or { margin-top: 16px; font-size: 13px; color: var(--text-sub); }
+
+  .dropzone {
+    background: var(--card);
+    border: 3px dashed var(--border);
+    border-radius: 16px;
+    padding: 60px 24px;
+    text-align: center;
+    transition: all 0.2s;
+    max-width: 720px;
+    margin: 40px auto;
+  }
+  .dropzone.dragging { border-color: var(--primary); background: var(--primary-light); transform: scale(1.02); }
+  .dropzone-icon { font-size: 64px; margin-bottom: 16px; }
+  .dropzone-title { font-size: 20px; font-weight: 700; margin-bottom: 8px; }
+  .dropzone-sub { color: var(--text-sub); margin-bottom: 16px; }
+  .dropzone-hint {
+    font-size: 13px;
+    color: var(--text-sub);
+    background: var(--bg);
+    padding: 12px;
+    border-radius: 8px;
+    display: inline-block;
+    margin-top: 12px;
+  }
+  .link {
+    background: var(--primary);
+    color: white;
+    border: none;
+    padding: 8px 16px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 14px;
+    font-family: inherit;
+    font-weight: 600;
+  }
+  .link:hover { background: var(--primary-dark); }
+
+  .search-area { max-width: 960px; margin: 0 auto 20px; }
+  .supplier-filter-row {
+    background: white;
+    padding: 10px 16px;
+    border-radius: 10px;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    flex-wrap: wrap;
+  }
+  .sf-label { font-size: 13px; font-weight: 700; color: var(--text-sub); white-space: nowrap; }
+  #supplierfilter {
+    width: 90px;
+    padding: 6px 10px;
+    border: 2px solid var(--border);
+    border-radius: 6px;
+    font-family: "Consolas", "Yu Gothic UI", monospace;
+    font-size: 16px;
+    font-weight: 700;
+    text-align: center;
+    color: var(--primary-dark);
+    outline: none;
+  }
+  #supplierfilter:focus { border-color: var(--primary); }
+  .supplier-match { font-size: 14px; color: var(--text-sub); font-weight: 600; min-width: 100px; }
+  .supplier-match.found { color: var(--success); }
+  .supplier-match.notfound { color: var(--danger); }
+  .sf-hint { font-size: 12px; color: var(--text-sub); margin-left: auto; }
+  .search-box {
+    background: var(--card);
+    border-radius: 12px;
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    border: 2px solid transparent;
+    transition: border-color 0.15s;
+  }
+  .search-box:focus-within { border-color: var(--primary); }
+  .search-icon { font-size: 22px; }
+  #searchinput, #salessearchinput {
+    flex: 1;
+    border: none;
+    outline: none;
+    font-size: 17px;
+    font-family: inherit;
+    background: transparent;
+  }
+  .clear-btn {
+    background: var(--bg);
+    border: none;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    cursor: pointer;
+    color: var(--text-sub);
+    font-size: 14px;
+  }
+  .clear-btn:hover { background: var(--border); }
+  .search-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 12px;
+    padding: 0 8px;
+    font-size: 13px;
+    color: var(--text-sub);
+  }
+  .reload-btn {
+    background: white;
+    border: 1px solid var(--border);
+    padding: 6px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 13px;
+  }
+  .reload-btn:hover { background: var(--bg); }
+  .load-info {
+    margin-left: auto;
+    margin-right: 8px;
+    font-size: 12px;
+    color: var(--text-sub);
+    background: var(--bg);
+    padding: 4px 10px;
+    border-radius: 12px;
+    white-space: nowrap;
+  }
+  .filter-bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 12px;
+    padding: 10px 14px;
+    background: white;
+    border-radius: 10px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    flex-wrap: wrap;
+  }
+  .filter-label { font-size: 13px; font-weight: 600; color: var(--text-sub); white-space: nowrap; }
+  .filter-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .filter-chip {
+    background: var(--bg);
+    color: var(--text-sub);
+    border: 1px solid transparent;
+    padding: 6px 14px;
+    border-radius: 16px;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    transition: all 0.15s;
+  }
+  .filter-chip:hover { background: var(--border); }
+  .filter-chip.active { background: var(--primary); color: white; border-color: var(--primary); }
+  .excluded-note { font-size: 12px; color: var(--text-sub); margin-left: 6px; }
+
+  .results { max-width: 960px; margin: 0 auto; display: grid; gap: 12px; }
+  .result-card {
+    background: var(--card);
+    border-radius: 12px;
+    padding: 16px 20px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+    cursor: pointer;
+    transition: all 0.15s;
+    border-left: 4px solid var(--primary);
+  }
+  .result-card:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(0,0,0,0.1); }
+  .result-card.discontinued { border-left-color: var(--text-sub); opacity: 0.7; }
+  .result-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 8px; }
+  .result-name { font-size: 17px; font-weight: 700; color: var(--text); flex: 1; }
+  .result-code {
+    font-family: "Consolas", "Yu Gothic UI", monospace;
+    background: var(--primary-light);
+    color: var(--primary-dark);
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .result-meta { display: flex; gap: 14px; flex-wrap: wrap; font-size: 13px; color: var(--text-sub); }
+  .result-meta span { display: inline-flex; align-items: center; gap: 4px; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 12px; font-weight: 600; }
+  .badge-status { background: var(--success); color: white; }
+  .badge-status.warn { background: var(--warning); }
+  .badge-status.danger { background: var(--danger); }
+
+  .empty { text-align: center; padding: 60px 20px; color: var(--text-sub); }
+  .empty-icon { font-size: 48px; margin-bottom: 12px; opacity: 0.5; }
+
+  .modal {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .modal-overlay { position: absolute; inset: 0; background: rgba(15, 23, 42, 0.5); backdrop-filter: blur(2px); }
+  .modal-card {
+    position: relative;
+    background: var(--card);
+    border-radius: 16px;
+    max-width: 720px;
+    width: 100%;
+    max-height: 90vh;
+    overflow-y: auto;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+  }
+  .modal-close {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    background: var(--bg);
+    border: none;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 16px;
+    z-index: 1;
+  }
+  .modal-close:hover { background: var(--border); }
+  .modal-content { padding: 28px; }
+  .modal-title { font-size: 22px; font-weight: 700; margin-bottom: 4px; padding-right: 40px; }
+  .modal-subtitle { color: var(--text-sub); font-size: 14px; margin-bottom: 20px; }
+  .code-hero {
+    background: var(--primary-light);
+    border-radius: 12px;
+    padding: 18px 20px;
+    margin-bottom: 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+  }
+  .code-hero-label { font-size: 13px; color: var(--primary-dark); font-weight: 600; }
+  .code-hero-value {
+    font-family: "Consolas", "Yu Gothic UI", monospace;
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--primary-dark);
+    user-select: all;
+  }
+  .copy-btn {
+    background: var(--primary);
+    color: white;
+    border: none;
+    padding: 10px 18px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 600;
+    font-family: inherit;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .copy-btn:hover { background: var(--primary-dark); }
+  .copy-btn.copied { background: var(--success); }
+
+  .info-grid { display: grid; grid-template-columns: 140px 1fr auto; gap: 8px 12px; align-items: center; }
+  .info-grid dt { font-size: 13px; color: var(--text-sub); font-weight: 600; }
+  .info-grid dd { font-size: 14px; word-break: break-all; }
+  .info-grid dd.code-cell { font-family: "Consolas", "Yu Gothic UI", monospace; user-select: all; }
+  .copy-mini {
+    background: transparent;
+    border: 1px solid var(--border);
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 12px;
+  }
+  .copy-mini:hover { background: var(--bg); }
+  .copy-mini.copied { background: var(--success); color: white; border-color: var(--success); }
+
+  .section-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text-sub);
+    margin: 24px 0 10px;
+    padding-bottom: 6px;
+    border-bottom: 2px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .supplier-card {
+    border-radius: 10px;
+    padding: 12px 14px;
+    margin-bottom: 8px;
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 12px;
+    align-items: center;
+  }
+  .supplier-card.main { background: var(--supplier-main); border-left: 4px solid var(--success); }
+  .supplier-card.sub { background: var(--supplier-sub); border-left: 4px solid var(--warning); }
+  .supplier-tag { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 4px; }
+  .supplier-card.main .supplier-tag { background: var(--success); color: white; }
+  .supplier-card.sub .supplier-tag { background: var(--warning); color: white; }
+  .supplier-info { font-size: 14px; }
+  .supplier-info b { font-weight: 700; }
+  .supplier-code-label { font-size: 12px; color: var(--text-sub); font-weight: 600; margin-right: 6px; }
+  .supplier-code-value {
+    font-family: "Consolas", "Yu Gothic UI", monospace;
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--primary-dark);
+    background: white;
+    padding: 2px 10px;
+    border-radius: 6px;
+    user-select: all;
+    letter-spacing: 0.5px;
+  }
+  .supplier-card.sub .supplier-code-value { color: #92400e; }
+  .pc-supplier { color: var(--success); }
+  .pc-sep { color: var(--text-sub); margin: 0 4px; font-weight: 400; }
+  .pc-item { color: var(--primary-dark); }
+  .mismatch-warn {
+    background: #fef3c7;
+    color: #92400e;
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border-left: 4px solid var(--warning);
+  }
+  .supplier-actions { display: flex; flex-direction: column; gap: 4px; }
+  .supplier-search-btn {
+    background: white;
+    border: 1px solid var(--border);
+    padding: 4px 8px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 11px;
+    font-family: inherit;
+    font-weight: 600;
+    color: var(--text-sub);
+    white-space: nowrap;
+  }
+  .supplier-search-btn:hover { background: var(--primary-light); border-color: var(--primary); color: var(--primary-dark); }
+
+  .sales-card { border-left-color: var(--warning); }
+  .sales-customer-line { display: flex; align-items: flex-start; gap: 8px; margin: 6px 0; font-size: 14px; }
+  .sales-line-icon { font-size: 16px; flex-shrink: 0; }
+  .sales-customer-line b { font-family: "Consolas", monospace; color: var(--primary-dark); margin-right: 6px; }
+
+  .memo-box {
+    background: var(--bg);
+    border-radius: 10px;
+    padding: 14px;
+    border: 2px dashed var(--border);
+    margin-bottom: 10px;
+  }
+  .memo-text {
+    background: white;
+    padding: 12px 14px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    font-size: 14px;
+    line-height: 1.7;
+    word-break: break-word;
+    margin-bottom: 8px;
+    width: 100%;
+    resize: vertical;
+    min-height: 56px;
+    box-sizing: border-box;
+    font-family: inherit;
+    outline: none;
+  }
+  .memo-text:focus { border-color: var(--primary); }
+  .memo-meta { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; font-size: 12px; color: var(--text-sub); flex-wrap: wrap; }
+  .memo-count { background: var(--bg); padding: 3px 10px; border-radius: 12px; font-weight: 600; }
+  .memo-count.over { background: var(--warning); color: white; }
+  .memo-check { display: flex; align-items: center; gap: 4px; cursor: pointer; }
+  .memo-reset {
+    background: white;
+    border: 1px solid var(--border);
+    padding: 3px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    cursor: pointer;
+    margin-left: auto;
+    font-family: inherit;
+  }
+  .memo-reset:hover { background: var(--bg); }
+  .memo-copy-btn { width: 100%; padding: 12px; }
+
+  .toast {
+    position: fixed;
+    bottom: 30px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--text);
+    color: white;
+    padding: 12px 24px;
+    border-radius: 24px;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.2);
+    z-index: 200;
+    font-size: 14px;
+    animation: toast-in 0.2s;
+  }
+  .toast.warn { background: var(--warning); }
+  .toast.error { background: var(--danger); }
+  @keyframes toast-in {
+    from { transform: translate(-50%, 20px); opacity: 0; }
+    to { transform: translate(-50%, 0); opacity: 1; }
+  }
+
+  @media (max-width: 720px) {
+    .app-header { padding: 10px 14px; gap: 10px; flex-wrap: wrap; }
+    .brand { font-size: 17px; }
+    .logo-icon { font-size: 24px; }
+    .tabs { margin-left: 0; order: 3; width: 100%; gap: 4px; }
+    .tab { padding: 8px 10px; font-size: 13px; flex: 1; }
+    .status { font-size: 12px; padding: 6px 10px; margin-left: auto; }
+    .panel { padding: 12px; }
+    .supplier-filter-row { padding: 8px 12px; gap: 8px; }
+    .sf-label { font-size: 12px; }
+    .sf-hint { display: none; }
+    #supplierfilter { width: 80px; font-size: 15px; }
+    .filter-bar { padding: 8px 10px; gap: 8px; }
+    .filter-label { font-size: 12px; }
+    .filter-chip { padding: 5px 10px; font-size: 12px; }
+    .search-box { padding: 10px 12px; }
+    #searchinput { font-size: 16px; }
+    .result-card { padding: 12px 14px; }
+    .result-head { gap: 10px; }
+    .result-name { font-size: 15px; }
+    .result-code { font-size: 13px; padding: 3px 8px; }
+    .result-meta { gap: 8px; font-size: 12px; }
+    .modal { padding: 8px; }
+    .modal-card { max-height: 95vh; }
+    .modal-content { padding: 18px; }
+    .modal-title { font-size: 18px; padding-right: 36px; }
+    .code-hero { padding: 14px; flex-wrap: wrap; gap: 10px; }
+    .code-hero-value { font-size: 20px; }
+    .copy-btn { padding: 8px 14px; font-size: 13px; }
+    .info-grid { grid-template-columns: 110px 1fr auto; gap: 6px 10px; }
+    .info-grid dt { font-size: 12px; }
+    .info-grid dd { font-size: 13px; }
+    .supplier-card { grid-template-columns: 1fr; gap: 8px; }
+    .supplier-actions { flex-direction: row; justify-content: flex-end; }
+    .supplier-code-value { font-size: 19px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="app-header">
+    <div class="brand">
+      <span class="logo-icon">📦</span>
+      <span class="logo-text">商品検索（公開デモ版）</span>
+    </div>
+    <nav class="tabs">
+      <button class="tab active" data-tab="search">🔍 商品検索</button>
+      <button class="tab" data-tab="history">📦 納品実績検索</button>
+    </nav>
+    <button class="dict-btn" id="dictbtn" title="省略辞書">📖 辞書</button>
+    <div class="status" id="status">
+      <span>📥</span><span id="status-text">CSV未読込</span>
+    </div>
+  </header>
+
+  <section class="panel active" id="panel-search">
+    <div class="dropzone" id="dropzone">
+      <div class="dropzone-icon">📂</div>
+      <div class="dropzone-title">商品マスタCSVをドラッグ＆ドロップ</div>
+      <div class="dropzone-sub">または <button class="link" id="filebtn">📁 ファイルを選ぶ</button></div>
+      <div class="dropzone-hint">
+        販売管理システムから出力した商品マスタCSVに対応<br>
+        Shift_JIS / UTF-8 自動判別 ・ 金額列が含まれていれば自動で除外
+      </div>
+    </div>
+    <input type="file" id="fileinput" accept=".csv,text/csv" hidden>
+
+    <div class="search-area" id="searcharea" hidden>
+      <div class="supplier-filter-row">
+        <span class="sf-label">🏢 仕入先で絞り込み</span>
+        <input type="text" id="supplierfilter" placeholder="例: 100" maxlength="10" autocomplete="off">
+        <span class="supplier-match" id="supplierlabel"></span>
+        <span class="sf-hint">（オプション・空欄=全仕入先対象）</span>
+      </div>
+      <div class="search-box">
+        <span class="search-icon">🔍</span>
+        <input type="search" id="searchinput" placeholder="例：ラップ 業務用　← スペース区切りで複数語AND検索" autocomplete="off">
+        <button class="clear-btn" id="clearbtn" title="クリア">✕</button>
+      </div>
+      <div class="filter-bar">
+        <span class="filter-label">📅 最終入出庫:</span>
+        <div class="filter-chips" id="filterchips">
+          <button class="filter-chip" data-years="1">1年以内</button>
+          <button class="filter-chip active" data-years="3">3年以内</button>
+          <button class="filter-chip" data-years="5">5年以内</button>
+          <button class="filter-chip" data-years="10">10年以内</button>
+          <button class="filter-chip" data-years="0">全期間</button>
+        </div>
+      </div>
+      <div class="search-meta">
+        <span id="resultcount">検索ワードを入力してください</span>
+        <span id="loadinfo" class="load-info"></span>
+        <button class="reload-btn" id="reloadbtn">🔄 別CSVを読み込む</button>
+      </div>
+    </div>
+
+    <div class="results" id="results"></div>
+  </section>
+
+  <section class="panel" id="panel-history">
+    <div class="dropzone" id="salesdropzone">
+      <div class="dropzone-icon">📦</div>
+      <div class="dropzone-title">納品実績CSVをドラッグ＆ドロップ</div>
+      <div class="dropzone-sub">または <button class="link" id="salesfilebtn">📁 ファイルを選ぶ</button></div>
+      <div class="dropzone-hint">
+        販売管理システムから出力した納品実績CSVに対応<br>
+        Shift_JIS / UTF-8 自動判別 ・ 金額列が含まれていれば自動で除外
+      </div>
+    </div>
+    <input type="file" id="salesfileinput" accept=".csv,text/csv" hidden>
+
+    <div class="search-area" id="salessearcharea" hidden>
+      <div class="supplier-filter-row">
+        <span class="sf-label">🏢 取引先</span>
+        <input type="text" id="salescustomer" placeholder="コード or 名前" autocomplete="off">
+        <span class="sf-label" style="margin-left:8px;">🏪 納品先</span>
+        <input type="text" id="salesdestination" placeholder="コード or 名前" autocomplete="off">
+      </div>
+      <div class="supplier-filter-row">
+        <span class="sf-label">🚚 仕入先</span>
+        <input type="text" id="salessupplier" placeholder="コード or 名前" autocomplete="off">
+        <span class="sf-label" style="margin-left:8px;">👤 担当者</span>
+        <input type="text" id="salesrep" placeholder="コード or 名前" autocomplete="off">
+        <span class="sf-hint" id="supplierhint"></span>
+      </div>
+      <div class="search-box">
+        <span class="search-icon">🔍</span>
+        <input type="search" id="salessearchinput" placeholder="商品名・商品コードで絞り込み（任意）" autocomplete="off">
+        <button class="clear-btn" id="salesclearbtn" title="クリア">✕</button>
+      </div>
+      <div class="filter-bar">
+        <span class="filter-label">📅 過去:</span>
+        <div class="filter-chips" id="salesfilterchips">
+          <button class="filter-chip" data-months="1">1ヶ月</button>
+          <button class="filter-chip" data-months="3">3ヶ月</button>
+          <button class="filter-chip active" data-months="6">6ヶ月</button>
+          <button class="filter-chip" data-months="12">1年</button>
+          <button class="filter-chip" data-months="36">3年</button>
+          <button class="filter-chip" data-months="0">全期間</button>
+        </div>
+      </div>
+      <div class="search-meta">
+        <span id="salesresultcount">条件を入れて検索してください</span>
+        <span id="salesloadinfo" class="load-info"></span>
+        <button class="reload-btn" id="salesreloadbtn">🔄 別CSVを読み込む</button>
+      </div>
+    </div>
+
+    <div class="results" id="salesresults"></div>
+  </section>
+
+  <div class="modal" id="dictmodal" hidden>
+    <div class="modal-overlay" id="dictoverlay"></div>
+    <div class="modal-card">
+      <button class="modal-close" id="dictclose">✕</button>
+      <div class="modal-content">
+        <div class="modal-title">📖 省略辞書</div>
+        <div class="modal-subtitle">
+          備考用テキストの自動置換ルール（1行1ルール、長い名前→短い名前 の順、「→」または Tab で区切る）
+        </div>
+        <textarea id="dicttext" class="dict-textarea" rows="14" spellcheck="false" placeholder="例：
+サンプル株式会社東京支店 → サンプル東京
+ダミー食品株式会社 → ダミー食品
+架空商事株式会社関西営業所 → 架空商事関西
+# 行頭#でコメント可"></textarea>
+        <div class="dict-meta">
+          <span id="dictcount">0 個のルール</span>
+          <span class="dict-hint">※「長い名前 → 短縮名」の形式。長いものから優先して置換します。</span>
+        </div>
+        <button class="copy-btn" id="dictsave" style="width:100%;">💾 保存して閉じる</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="modal" hidden>
+    <div class="modal-overlay" id="modaloverlay"></div>
+    <div class="modal-card">
+      <button class="modal-close" id="modalclose">✕</button>
+      <div class="modal-content" id="modalcontent"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+
+// ===== カラム定義（公開版）=====
+const ALLOWED = new Set([
+  "商品コード","商品名","略称","カナ","規格","JAN",
+  "メーカーコード","メーカー名","仕入先品番",
+  "商品種別","品群",
+  "標準仕入先コード","標準仕入先",
+  "補助仕入先コード","補助仕入先",
+  "取扱開始日","取扱終了日","最終入庫日","最終出庫日","販売終了",
+]);
+
+const PRICE_PATTERNS = ["単価","金額","価格","定価","原価","粗利","利益","マージン","ｺｽﾄ","コスト","送料","税"];
+
+const SEARCH_KEYS = [
+  "商品コード","商品名","略称","カナ","規格","JAN",
+  "メーカー名","仕入先品番",
+  "標準仕入先","補助仕入先","標準仕入先コード","補助仕入先コード",
+];
+
+const SALES_ALLOWED = new Set([
+  "日付","取引先コード","取引先名","納品先コード","納品先名",
+  "商品コード","商品名","規格","数量","単位",
+  "担当者コード","担当者名",
+]);
+
+const SALES_SEARCH_KEYS = [
+  "取引先コード","取引先名","納品先コード","納品先名",
+  "商品コード","商品名","規格","担当者コード","担当者名",
+];
+
+const MAX_RESULTS = 20;
+
+// ===== 状態 =====
+let DATA = [];
+let HEADERS = [];
+let SUPPLIERS = new Map();
+let PRODUCT_BY_CODE = new Map();
+let DATE_FILTER_YEARS = 3;
+let INCLUDE_NO_DATE = true;
+let SUPPLIER_FILTER = "";
+let ABBREV_RULES = [];
+let LOAD_TIMESTAMP = null;
+let LOAD_FILENAME = "";
+
+let SALES = [];
+let SALES_LOAD_TIMESTAMP = null;
+let SALES_LOAD_FILENAME = "";
+let SALES_PERIOD_MONTHS = 6;
+
+// ===== ヘルパー =====
+function padDestCode(s) {
+  if (!s) return s;
+  const t = String(s).trim();
+  if (/^\d{1,2}$/.test(t)) return t.padStart(2, "0");
+  return t;
+}
+
+function parseJpDate(s) {
+  if (!s) return null;
+  const m = String(s).match(/(\d{4})[\/\-年]?\s*(\d{1,2})[\/\-月]?\s*(\d{1,2})/);
+  if (!m) return null;
+  const d = new Date(+m[1], +m[2]-1, +m[3]);
+  return isNaN(d) ? null : d;
+}
+
+function padSupplierCode(s) {
+  if (!s) return s;
+  const t = String(s).trim();
+  if (/^\d{1,3}$/.test(t)) return t.padStart(3, "0");
+  return t;
+}
+
+function productCodeParts(s) {
+  if (!s) return null;
+  const t = String(s).trim();
+  if (/^\d{6}$/.test(t)) return { supplier: t.slice(0,3), item: t.slice(3) };
+  return null;
+}
+
+function productCodeDisplayHtml(s) {
+  const parts = productCodeParts(s);
+  if (!parts) return esc(s);
+  return `<span class="pc-supplier">${parts.supplier}</span><span class="pc-sep">-</span><span class="pc-item">${parts.item}</span>`;
+}
+
+function esc(s) {
+  return String(s == null ? "" : s)
+    .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
+    .replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+}
+
+function fmtDate(d, withTime) {
+  if (!d) return "";
+  const pad = n => String(n).padStart(2, "0");
+  const base = `${d.getFullYear()}/${pad(d.getMonth()+1)}/${pad(d.getDate())}`;
+  return withTime ? `${base} ${pad(d.getHours())}:${pad(d.getMinutes())}` : base;
+}
+
+// ===== IndexedDB キャッシュ =====
+const IDB_NAME = "shouhinSearchDemo";
+const IDB_STORE = "snapshot";
+
+function openIDB() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(IDB_NAME, 1);
+    req.onupgradeneeded = () => req.result.createObjectStore(IDB_STORE);
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+async function saveCache(items, filename) {
+  try {
+    const db = await openIDB();
+    return new Promise((resolve) => {
+      const tx = db.transaction(IDB_STORE, "readwrite");
+      tx.objectStore(IDB_STORE).put({ data: items, timestamp: new Date().toISOString(), filename: filename || "" }, "data");
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => resolve(false);
+    });
+  } catch (e) { return false; }
+}
+async function loadCacheData() {
+  try {
+    const db = await openIDB();
+    return new Promise((resolve) => {
+      const req = db.transaction(IDB_STORE, "readonly").objectStore(IDB_STORE).get("data");
+      req.onsuccess = () => resolve(req.result || null);
+      req.onerror = () => resolve(null);
+    });
+  } catch (e) { return null; }
+}
+async function saveSalesCache(items, filename) {
+  try {
+    const db = await openIDB();
+    return new Promise((resolve) => {
+      const tx = db.transaction(IDB_STORE, "readwrite");
+      tx.objectStore(IDB_STORE).put({ data: items, timestamp: new Date().toISOString(), filename: filename || "" }, "sales");
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => resolve(false);
+    });
+  } catch (e) { return false; }
+}
+async function loadSalesCacheData() {
+  try {
+    const db = await openIDB();
+    return new Promise((resolve) => {
+      const req = db.transaction(IDB_STORE, "readonly").objectStore(IDB_STORE).get("sales");
+      req.onsuccess = () => resolve(req.result || null);
+      req.onerror = () => resolve(null);
+    });
+  } catch (e) { return null; }
+}
+async function saveAbbrevRules() {
+  try {
+    const db = await openIDB();
+    return new Promise((resolve) => {
+      const tx = db.transaction(IDB_STORE, "readwrite");
+      tx.objectStore(IDB_STORE).put(ABBREV_RULES, "abbrev");
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => resolve(false);
+    });
+  } catch (e) { return false; }
+}
+async function loadAbbrevRules() {
+  try {
+    const db = await openIDB();
+    return new Promise((resolve) => {
+      const req = db.transaction(IDB_STORE, "readonly").objectStore(IDB_STORE).get("abbrev");
+      req.onsuccess = () => resolve(req.result || []);
+      req.onerror = () => resolve([]);
+    });
+  } catch (e) { return []; }
+}
+
+// ===== 省略辞書 =====
+function parseAbbrevRules(text) {
+  return String(text || "").split(/\r?\n/)
+    .map(line => line.trim())
+    .filter(line => line && !line.startsWith("#") && !line.startsWith("//"))
+    .map(line => {
+      const m = line.split(/\s*(?:→|->|=>|\t)\s*/);
+      if (m.length < 2) return null;
+      const from = m[0].trim();
+      const to = m.slice(1).join(" → ").trim();
+      return from ? { from, to } : null;
+    })
+    .filter(Boolean);
+}
+function rulesToText(rules) {
+  return (rules || []).map(r => `${r.from} → ${r.to}`).join("\n");
+}
+function applyAbbrevRules(s) {
+  if (!s || !ABBREV_RULES || ABBREV_RULES.length === 0) return s;
+  let r = String(s);
+  const sorted = [...ABBREV_RULES].sort((a, b) => b.from.length - a.from.length);
+  for (const rule of sorted) {
+    if (rule.from) r = r.split(rule.from).join(rule.to || "");
+  }
+  return r;
+}
+function abbreviateCorpName(s) {
+  if (!s) return s;
+  return String(s)
+    .replace(/株式会社/g, "(株)")
+    .replace(/有限会社/g, "(有)")
+    .replace(/合同会社/g, "(同)")
+    .replace(/合資会社/g, "(資)")
+    .replace(/合名会社/g, "(名)");
+}
+
+// ===== CSV パーサ =====
+function decodeBuffer(buf) {
+  const bytes = new Uint8Array(buf);
+  if (bytes[0] === 0xEF && bytes[1] === 0xBB && bytes[2] === 0xBF) {
+    return new TextDecoder("utf-8").decode(buf.slice(3));
+  }
+  try {
+    return new TextDecoder("shift_jis", { fatal: true }).decode(buf);
+  } catch (e) {
+    return new TextDecoder("utf-8").decode(buf);
+  }
+}
+function parseCSV(text) {
+  const rows = [];
+  let row = [], field = "", inQ = false, fieldStart = true;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (inQ) {
+      if (c === '"') {
+        if (text[i+1] === '"') { field += '"'; i++; }
+        else { inQ = false; }
+      } else { field += c; }
+    } else {
+      if (c === '"' && fieldStart) { inQ = true; fieldStart = false; }
+      else if (c === ",") { row.push(field); field = ""; fieldStart = true; }
+      else if (c === "\n") { row.push(field); rows.push(row); row = []; field = ""; fieldStart = true; }
+      else if (c === "\r") { /* skip */ }
+      else { field += c; fieldStart = false; }
+    }
+  }
+  if (field || row.length) { row.push(field); rows.push(row); }
+  return rows;
+}
+
+// ===== 文字列正規化 =====
+const HALF_TO_FULL_KANA = {
+  "ｶﾞ":"ガ","ｷﾞ":"ギ","ｸﾞ":"グ","ｹﾞ":"ゲ","ｺﾞ":"ゴ",
+  "ｻﾞ":"ザ","ｼﾞ":"ジ","ｽﾞ":"ズ","ｾﾞ":"ゼ","ｿﾞ":"ゾ",
+  "ﾀﾞ":"ダ","ﾁﾞ":"ヂ","ﾂﾞ":"ヅ","ﾃﾞ":"デ","ﾄﾞ":"ド",
+  "ﾊﾞ":"バ","ﾋﾞ":"ビ","ﾌﾞ":"ブ","ﾍﾞ":"ベ","ﾎﾞ":"ボ",
+  "ﾊﾟ":"パ","ﾋﾟ":"ピ","ﾌﾟ":"プ","ﾍﾟ":"ペ","ﾎﾟ":"ポ",
+  "ｳﾞ":"ヴ",
+  "ｱ":"ア","ｲ":"イ","ｳ":"ウ","ｴ":"エ","ｵ":"オ",
+  "ｶ":"カ","ｷ":"キ","ｸ":"ク","ｹ":"ケ","ｺ":"コ",
+  "ｻ":"サ","ｼ":"シ","ｽ":"ス","ｾ":"セ","ｿ":"ソ",
+  "ﾀ":"タ","ﾁ":"チ","ﾂ":"ツ","ﾃ":"テ","ﾄ":"ト",
+  "ﾅ":"ナ","ﾆ":"ニ","ﾇ":"ヌ","ﾈ":"ネ","ﾉ":"ノ",
+  "ﾊ":"ハ","ﾋ":"ヒ","ﾌ":"フ","ﾍ":"ヘ","ﾎ":"ホ",
+  "ﾏ":"マ","ﾐ":"ミ","ﾑ":"ム","ﾒ":"メ","ﾓ":"モ",
+  "ﾔ":"ヤ","ﾕ":"ユ","ﾖ":"ヨ",
+  "ﾗ":"ラ","ﾘ":"リ","ﾙ":"ル","ﾚ":"レ","ﾛ":"ロ",
+  "ﾜ":"ワ","ｦ":"ヲ","ﾝ":"ン",
+  "ｧ":"ァ","ｨ":"ィ","ｩ":"ゥ","ｪ":"ェ","ｫ":"ォ",
+  "ｯ":"ッ","ｬ":"ャ","ｭ":"ュ","ｮ":"ョ",
+  "ｰ":"ー","､":"、","｡":"。","｢":"「","｣":"」","･":"・",
+};
+function halfKanaToFull(s) {
+  let r = "";
+  for (let i = 0; i < s.length; i++) {
+    const two = s[i] + (s[i+1] || "");
+    if (HALF_TO_FULL_KANA[two]) { r += HALF_TO_FULL_KANA[two]; i++; }
+    else if (HALF_TO_FULL_KANA[s[i]]) { r += HALF_TO_FULL_KANA[s[i]]; }
+    else { r += s[i]; }
+  }
+  return r;
+}
+function normalize(s) {
+  if (!s) return "";
+  let r = String(s).toLowerCase();
+  r = r.replace(/[Ａ-Ｚａ-ｚ０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
+  r = r.replace(/[ぁ-ゖ]/g, c => String.fromCharCode(c.charCodeAt(0) + 0x60));
+  r = halfKanaToFull(r);
+  r = r.replace(/[\s　]+/g, "");
+  return r;
+}
+
+// ===== 商品マスタ 取込 =====
+function indexItem(obj) {
+  const searchText = SEARCH_KEYS.map(k => {
+    const v = obj[k] || "";
+    if (/仕入先コード/.test(k)) {
+      const padded = padSupplierCode(v);
+      return padded !== v ? v + " " + padded : v;
+    }
+    return v;
+  }).join(" ");
+  obj.__norm = normalize(searchText);
+  const inDate = parseJpDate(obj["最終入庫日"]);
+  const outDate = parseJpDate(obj["最終出庫日"]);
+  obj.__lastActivity = (inDate && outDate) ? (inDate > outDate ? inDate : outDate) : (inDate || outDate || null);
+}
+
+function buildSupplierMap() {
+  SUPPLIERS.clear();
+  PRODUCT_BY_CODE.clear();
+  for (const item of DATA) {
+    const std = padSupplierCode(item["標準仕入先コード"] || "");
+    const aux = padSupplierCode(item["補助仕入先コード"] || "");
+    const stdName = item["標準仕入先"] || "";
+    const auxName = item["補助仕入先"] || "";
+    if (std && stdName && !SUPPLIERS.has(std)) SUPPLIERS.set(std, stdName);
+    if (aux && auxName && !SUPPLIERS.has(aux)) SUPPLIERS.set(aux, auxName);
+    const code = item["商品コード"];
+    if (code) {
+      PRODUCT_BY_CODE.set(code, { stdCode: std, stdName, auxCode: aux, auxName });
+    }
+  }
+  if (typeof updateSupplierHint === "function") updateSupplierHint();
+}
+
+function activateData(items, sourceLabel, timestamp, filename) {
+  DATA = items;
+  for (const obj of DATA) indexItem(obj);
+  buildSupplierMap();
+  LOAD_TIMESTAMP = timestamp instanceof Date ? timestamp : (timestamp ? new Date(timestamp) : new Date());
+  LOAD_FILENAME = filename || "";
+  const cacheBox = document.getElementById("cacheoption");
+  if (cacheBox) cacheBox.remove();
+  document.getElementById("dropzone").hidden = true;
+  document.getElementById("searcharea").hidden = false;
+  showLoadedStatus();
+  document.getElementById("searchinput").focus();
+  toast(`${sourceLabel} ${DATA.length.toLocaleString()}件 読込`);
+  renderEmpty("検索ワードを入力してください", "🔍");
+}
+
+async function loadFile(file) {
+  try {
+    const buf = await file.arrayBuffer();
+    const text = decodeBuffer(buf);
+    const rows = parseCSV(text);
+    if (rows.length < 2) { toast("データが空です", "error"); return; }
+    const rawHeaders = rows[0];
+    const seen = new Set();
+    const dropped = [];
+    const keepIdx = [];
+    rawHeaders.forEach((h, i) => {
+      const isPrice = PRICE_PATTERNS.some(p => h.includes(p));
+      if (isPrice) { dropped.push(h); return; }
+      if (!ALLOWED.has(h)) return;
+      if (seen.has(h)) return;
+      seen.add(h);
+      keepIdx.push(i);
+    });
+    HEADERS = keepIdx.map(i => rawHeaders[i]);
+    DATA = [];
+    for (let r = 1; r < rows.length; r++) {
+      const row = rows[r];
+      if (row.length === 1 && !row[0]) continue;
+      const obj = {};
+      keepIdx.forEach((i, j) => { obj[HEADERS[j]] = (row[i] || "").trim(); });
+      const code = obj["商品コード"];
+      if (!code) continue;
+      indexItem(obj);
+      DATA.push(obj);
+    }
+    buildSupplierMap();
+    LOAD_TIMESTAMP = new Date();
+    LOAD_FILENAME = file.name;
+    const cacheBox = document.getElementById("cacheoption");
+    if (cacheBox) cacheBox.remove();
+    document.getElementById("dropzone").hidden = true;
+    document.getElementById("searcharea").hidden = false;
+    showLoadedStatus();
+    document.getElementById("searchinput").focus();
+    if (dropped.length) {
+      toast(`⚠️ 金額列を${dropped.length}個 自動除外しました`, "warn");
+    } else {
+      toast(`✅ ${DATA.length.toLocaleString()}件 読み込みました`);
+    }
+    renderEmpty("検索ワードを入力してください", "🔍");
+    const rawForCache = DATA.map(o => {
+      const c = {};
+      for (const k in o) if (!k.startsWith("__")) c[k] = o[k];
+      return c;
+    });
+    saveCache(rawForCache, file.name).then(ok => {
+      if (ok) toast("💾 次回からはワンクリックで再表示できます");
+    });
+  } catch (err) {
+    console.error(err);
+    toast("読込エラー: " + err.message, "error");
+  }
+}
+
+// ===== 商品マスタ 検索 =====
+function isDiscontinued(item) {
+  const flag = item["販売終了"] || "";
+  if (flag === "1" || String(flag).toLowerCase() === "true" || flag === "Y" || flag === "○") return true;
+  const endDate = item["取扱終了日"] || "";
+  if (endDate) {
+    const m = endDate.match(/(\d{4})[\/\-年]?(\d{1,2})[\/\-月]?(\d{1,2})/);
+    if (m) {
+      const d = new Date(+m[1], +m[2]-1, +m[3]);
+      const today = new Date();
+      today.setHours(0,0,0,0);
+      if (!isNaN(d) && d < today) return true;
+    }
+  }
+  return false;
+}
+
+function passesDateFilter(item) {
+  if (DATE_FILTER_YEARS === 0) return true;
+  if (!item.__lastActivity) return INCLUDE_NO_DATE;
+  const cutoff = new Date();
+  cutoff.setFullYear(cutoff.getFullYear() - DATE_FILTER_YEARS);
+  cutoff.setHours(0,0,0,0);
+  return item.__lastActivity >= cutoff;
+}
+
+function passesSupplierFilter(item) {
+  if (!SUPPLIER_FILTER) return true;
+  const target = padSupplierCode(SUPPLIER_FILTER);
+  for (const k of ["標準仕入先コード","補助仕入先コード"]) {
+    if (padSupplierCode(item[k]) === target) return true;
+  }
+  return false;
+}
+
+function search(query) {
+  const tokens = query.split(/[\s　]+/).map(normalize).filter(t => t.length > 0);
+  const totalLen = tokens.reduce((a, t) => a + t.length, 0);
+  const hasSupplier = !!SUPPLIER_FILTER;
+  if (!hasSupplier && (tokens.length === 0 || totalLen < 2)) {
+    document.getElementById("resultcount").textContent = "2文字以上で検索（スペース区切りで複数語OK）";
+    renderEmpty("2文字以上で検索してください<br><small>例：「ラップ 業務用」のようにスペース区切りで複数語AND検索ができます<br>または上の「仕入先で絞り込み」にコードを入れると一覧表示できます</small>", "⌨️");
+    return;
+  }
+  const textOk = (it) => tokens.length === 0 || tokens.every(t => it.__norm.includes(t));
+  const results = [];
+  let textHitButFiltered = 0;
+  for (let i = 0; i < DATA.length && results.length < MAX_RESULTS; i++) {
+    const it = DATA[i];
+    if (!textOk(it)) continue;
+    if (!passesSupplierFilter(it)) continue;
+    if (!passesDateFilter(it)) { textHitButFiltered++; continue; }
+    results.push(it);
+  }
+  let totalHits = results.length;
+  if (results.length === MAX_RESULTS) {
+    let extra = 0;
+    for (let i = 0; i < DATA.length; i++) {
+      const it = DATA[i];
+      if (textOk(it) && passesSupplierFilter(it) && passesDateFilter(it)) extra++;
+      if (extra > 200) break;
+    }
+    totalHits = extra > 200 ? "200+" : extra;
+  }
+  if (textHitButFiltered > 0 || results.length === MAX_RESULTS) {
+    let allHitFiltered = textHitButFiltered;
+    for (let i = results.length; i < DATA.length; i++) {
+      const it = DATA[i];
+      if (textOk(it) && passesSupplierFilter(it) && !passesDateFilter(it)) allHitFiltered++;
+      if (allHitFiltered > 999) break;
+    }
+    textHitButFiltered = allHitFiltered;
+  }
+  const tokenInfo = tokens.length > 1 ? `（${tokens.length}語AND）` : "";
+  const filteredInfo = (textHitButFiltered > 0 && DATE_FILTER_YEARS > 0)
+    ? `<span class="excluded-note">📅 期間外で${textHitButFiltered}件除外</span>`
+    : "";
+  document.getElementById("resultcount").innerHTML =
+    results.length === 0
+      ? `該当なし${tokenInfo}${filteredInfo}`
+      : `${results.length}件 表示中${tokenInfo}${typeof totalHits === "number" && totalHits > MAX_RESULTS ? `（全${totalHits}件中・絞り込んでください）` : (totalHits === "200+" ? "（200件以上ヒット・絞り込んでください）" : "")}${filteredInfo}`;
+  renderResults(results);
+}
+
+function renderEmpty(msg, icon) {
+  document.getElementById("results").innerHTML =
+    `<div class="empty"><div class="empty-icon">${icon}</div><div>${msg}</div></div>`;
+}
+
+function renderResults(items) {
+  const el = document.getElementById("results");
+  if (items.length === 0) { renderEmpty("該当する商品がありません", "🤔"); return; }
+  el.innerHTML = items.map((item, idx) => {
+    const ended = isDiscontinued(item);
+    const maker = item["メーカー名"] || "";
+    const supplier = item["標準仕入先"] || "";
+    const cat = item["品群"] || item["商品種別"] || "";
+    return `
+      <div class="result-card${ended ? " discontinued" : ""}" data-idx="${idx}">
+        <div class="result-head">
+          <div class="result-name">${esc(item["商品名"] || "(名称なし)")}</div>
+          <div class="result-code">${esc(item["商品コード"])}</div>
+        </div>
+        <div class="result-meta">
+          ${maker ? `<span>🏭 ${esc(maker)}</span>` : ""}
+          ${supplier ? `<span>🏢 ${esc(supplier)}</span>` : ""}
+          ${cat ? `<span>📂 ${esc(cat)}</span>` : ""}
+          ${item["規格"] ? `<span>📐 ${esc(item["規格"])}</span>` : ""}
+          ${ended ? `<span class="badge badge-status danger">取扱終了</span>` : ""}
+        </div>
+      </div>`;
+  }).join("");
+  el.querySelectorAll(".result-card").forEach(card => {
+    card.addEventListener("click", () => openDetail(items[parseInt(card.dataset.idx)]));
+  });
+}
+
+function openDetail(item) {
+  const f = (k) => item[k] || "";
+  const suppliers = [];
+  if (f("標準仕入先")) suppliers.push({type:"main", code:padSupplierCode(f("標準仕入先コード")), name:f("標準仕入先"), label:"標準仕入先"});
+  if (f("補助仕入先")) suppliers.push({type:"sub", code:padSupplierCode(f("補助仕入先コード")), name:f("補助仕入先"), label:"補助仕入先"});
+
+  const supplierHtml = suppliers.length === 0
+    ? `<div class="empty" style="padding:20px;">仕入先情報なし</div>`
+    : suppliers.map(s => `
+        <div class="supplier-card ${s.type}">
+          <span class="supplier-tag">${s.label}</span>
+          <div class="supplier-info">
+            <b>${esc(s.name)}</b><br>
+            ${s.code ? `<span class="supplier-code-label">仕入先コード</span><span class="supplier-code-value">${esc(s.code)}</span>` : ""}
+          </div>
+          <div class="supplier-actions">
+            ${s.code ? `<button class="copy-mini" data-copy="${esc(s.code)}" title="仕入先コードをコピー">📋</button>` : ""}
+            ${s.name ? `<button class="supplier-search-btn" data-search-supplier="${esc(s.name)}" title="この仕入先の商品を一覧表示">🔍 一覧</button>` : ""}
+          </div>
+        </div>`).join("");
+
+  const infoRow = (label, key) => {
+    const v = f(key);
+    if (!v) return "";
+    const isCode = /コード|JAN|品番/i.test(label);
+    return `<dt>${esc(label)}</dt><dd${isCode ? ` class="code-cell"`:""}>${esc(v)}</dd>${isCode ? `<button class="copy-mini" data-copy="${esc(v)}" title="コピー">📋</button>` : "<span></span>"}`;
+  };
+
+  document.getElementById("modalcontent").innerHTML = `
+    <div class="modal-title">${esc(f("商品名") || "(名称なし)")}</div>
+    <div class="modal-subtitle">
+      ${f("メーカー名") ? esc(f("メーカー名")) : ""}
+      ${f("規格") ? " ・ " + esc(f("規格")) : ""}
+    </div>
+
+    <div class="code-hero">
+      <div>
+        <div class="code-hero-label">📋 商品コード</div>
+        <div class="code-hero-value">${productCodeDisplayHtml(f("商品コード"))}</div>
+      </div>
+      <button class="copy-btn" data-copy="${esc(f("商品コード"))}">📋 コピー</button>
+    </div>
+    ${(() => {
+      const parts = productCodeParts(f("商品コード"));
+      const stdCode = padSupplierCode(f("標準仕入先コード"));
+      if (parts && stdCode && parts.supplier !== stdCode) {
+        return `<div class="mismatch-warn">⚠️ 商品コードの前3桁（${parts.supplier}）と標準仕入先コード（${esc(stdCode)}）が一致しません。コードズレの可能性があります。</div>`;
+      }
+      return "";
+    })()}
+
+    <div class="section-title">🏢 仕入先</div>
+    ${supplierHtml}
+
+    <div class="section-title">📦 商品情報</div>
+    <dl class="info-grid">
+      ${infoRow("略称", "略称")}
+      ${infoRow("カナ", "カナ")}
+      ${infoRow("規格", "規格")}
+      ${infoRow("JAN", "JAN")}
+      ${infoRow("メーカー", "メーカー名")}
+      ${infoRow("メーカーコード", "メーカーコード")}
+      ${infoRow("仕入先品番", "仕入先品番")}
+      ${infoRow("商品種別", "商品種別")}
+      ${infoRow("品群", "品群")}
+      ${infoRow("取扱開始日", "取扱開始日")}
+      ${infoRow("取扱終了日", "取扱終了日")}
+      ${infoRow("最終入庫日", "最終入庫日")}
+      ${infoRow("最終出庫日", "最終出庫日")}
+    </dl>
+  `;
+  document.getElementById("modal").hidden = false;
+  document.querySelectorAll("[data-search-supplier]").forEach(btn => {
+    btn.addEventListener("click", e => {
+      e.stopPropagation();
+      const name = btn.dataset.searchSupplier;
+      si.value = name;
+      closeModal();
+      search(name);
+      si.focus();
+    });
+  });
+  bindCopyButtons();
+}
+
+function closeModal() { document.getElementById("modal").hidden = true; }
+
+function bindCopyButtons() {
+  document.querySelectorAll("[data-copy]").forEach(btn => {
+    if (btn.__bound) return;
+    btn.__bound = true;
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const v = btn.dataset.copy;
+      navigator.clipboard.writeText(v).then(() => {
+        btn.classList.add("copied");
+        const orig = btn.textContent;
+        if (btn.classList.contains("copy-btn")) btn.textContent = "✓ コピー済";
+        else btn.textContent = "✓";
+        setTimeout(() => { btn.classList.remove("copied"); btn.textContent = orig; }, 1200);
+        toast(`📋 コピー: ${v}`);
+      });
+    });
+  });
+}
+
+// ===== 納品実績 取込・検索 =====
+function indexSalesItem(obj) {
+  const searchText = SALES_SEARCH_KEYS.map(k => obj[k] || "").join(" ");
+  obj.__norm = normalize(searchText);
+  obj.__date = parseJpDate(obj["日付"]);
+  obj.__qty = parseFloat(obj["数量"]) || 0;
+}
+
+function activateSales(items, sourceLabel, timestamp, filename) {
+  SALES = items;
+  for (const obj of SALES) indexSalesItem(obj);
+  SALES_LOAD_TIMESTAMP = timestamp instanceof Date ? timestamp : (timestamp ? new Date(timestamp) : new Date());
+  SALES_LOAD_FILENAME = filename || "";
+  const cb = document.getElementById("salescacheoption");
+  if (cb) cb.remove();
+  document.getElementById("salesdropzone").hidden = true;
+  document.getElementById("salessearcharea").hidden = false;
+  showSalesLoadedStatus();
+  document.getElementById("salescustomer").focus();
+  toast(`${sourceLabel} ${SALES.length.toLocaleString()}件 読込`);
+  renderSalesEmpty("条件を入れて検索してください", "🔍");
+}
+
+function showSalesLoadedStatus() {
+  const ts = SALES_LOAD_TIMESTAMP;
+  const meta = document.getElementById("salesloadinfo");
+  if (meta && ts) meta.textContent = `📅 取込: ${fmtDate(ts, true)}`;
+}
+
+async function loadSalesFile(file) {
+  try {
+    const buf = await file.arrayBuffer();
+    const text = decodeBuffer(buf);
+    const rows = parseCSV(text);
+    if (rows.length < 2) { toast("データが空です", "error"); return; }
+    const rawHeaders = rows[0];
+    const seen = new Set();
+    const dropped = [];
+    const keepIdx = [];
+    rawHeaders.forEach((h, i) => {
+      const isPrice = PRICE_PATTERNS.some(p => h.includes(p));
+      if (isPrice) { dropped.push(h); return; }
+      if (!SALES_ALLOWED.has(h)) return;
+      if (seen.has(h)) return;
+      seen.add(h);
+      keepIdx.push(i);
+    });
+    const headers = keepIdx.map(i => rawHeaders[i]);
+    const items = [];
+    for (let r = 1; r < rows.length; r++) {
+      const row = rows[r];
+      if (row.length === 1 && !row[0]) continue;
+      const obj = {};
+      keepIdx.forEach((i, j) => { obj[headers[j]] = (row[i] || "").trim(); });
+      if (!obj["商品コード"]) continue;
+      items.push(obj);
+    }
+    activateSales(items, "✅", new Date(), file.name);
+    saveSalesCache(items, file.name);
+    if (dropped.length) {
+      setTimeout(() => toast(`⚠️ 金額列を${dropped.length}個 自動除外しました`, "warn"), 600);
+    }
+  } catch (err) {
+    console.error(err);
+    toast("読込エラー: " + err.message, "error");
+  }
+}
+
+function renderSalesEmpty(msg, icon) {
+  document.getElementById("salesresults").innerHTML =
+    `<div class="empty"><div class="empty-icon">${icon}</div><div>${msg}</div></div>`;
+}
+
+function searchSales() {
+  if (SALES.length === 0) return;
+  const cust = normalize(document.getElementById("salescustomer").value.trim());
+  const dest = normalize(document.getElementById("salesdestination").value.trim());
+  const rep = normalize(document.getElementById("salesrep").value.trim());
+  const supplierQ = normalize(document.getElementById("salessupplier").value.trim());
+  const kw = document.getElementById("salessearchinput").value.trim();
+  const tokens = kw.split(/[\s　]+/).map(normalize).filter(t => t.length > 0);
+  const noFilter = !cust && !dest && !rep && !supplierQ && tokens.length === 0;
+  if (noFilter) {
+    document.getElementById("salesresultcount").textContent = "条件を1つ以上入力してください";
+    renderSalesEmpty("取引先・納品先・担当者・商品名のいずれか1つ以上で検索してください", "⌨️");
+    return;
+  }
+  const cutoff = (() => {
+    if (!SALES_PERIOD_MONTHS) return null;
+    const d = new Date();
+    d.setMonth(d.getMonth() - SALES_PERIOD_MONTHS);
+    d.setHours(0,0,0,0);
+    return d;
+  })();
+
+  const matchCust = (it) => !cust || normalize((it["取引先コード"]||"") + (it["取引先名"]||"")).includes(cust);
+  const matchDest = (it) => !dest || normalize((it["納品先コード"]||"") + padDestCode(it["納品先コード"]||"") + (it["納品先名"]||"")).includes(dest);
+  const matchRep = (it) => !rep || normalize((it["担当者コード"]||"") + (it["担当者名"]||"")).includes(rep);
+  const matchSupplier = (it) => {
+    if (!supplierQ) return true;
+    const p = PRODUCT_BY_CODE.get(it["商品コード"]);
+    if (!p) return false;
+    const checks = [p.stdCode, p.stdName, p.auxCode, p.auxName];
+    return checks.some(c => c && normalize(c).includes(supplierQ));
+  };
+  const matchKw = (it) => tokens.length === 0 || tokens.every(t => it.__norm.includes(t));
+  const matchDate = (it) => !cutoff || (it.__date && it.__date >= cutoff);
+
+  const groups = new Map();
+  let rowsScanned = 0, rowsMatched = 0;
+  for (const it of SALES) {
+    rowsScanned++;
+    if (!matchCust(it) || !matchDest(it) || !matchRep(it) || !matchSupplier(it) || !matchKw(it) || !matchDate(it)) continue;
+    rowsMatched++;
+    const destCodePadded = padDestCode(it["納品先コード"] || "");
+    const key = (it["商品コード"]||"") + "|" + (it["取引先コード"]||"") + "|" + destCodePadded;
+    let g = groups.get(key);
+    if (!g) {
+      const prod = PRODUCT_BY_CODE.get(it["商品コード"]);
+      g = {
+        productCode: it["商品コード"] || "",
+        productName: it["商品名"] || "",
+        spec: it["規格"] || "",
+        unit: it["単位"] || "",
+        custCode: it["取引先コード"] || "",
+        custName: it["取引先名"] || "",
+        destCode: destCodePadded,
+        destName: it["納品先名"] || "",
+        salesRepCode: it["担当者コード"] || "",
+        salesRepName: it["担当者名"] || "",
+        supplierCode: prod ? prod.stdCode : "",
+        supplierName: prod ? prod.stdName : "",
+        auxSupplier: prod && (prod.auxCode || prod.auxName) ? {code: prod.auxCode, name: prod.auxName} : null,
+        count: 0, totalQty: 0, lastDate: null
+      };
+      groups.set(key, g);
+    }
+    g.count++;
+    g.totalQty += it.__qty;
+    if (it.__date && (!g.lastDate || it.__date > g.lastDate)) g.lastDate = it.__date;
+  }
+
+  const results = [...groups.values()].sort((a,b) => {
+    if (a.lastDate && b.lastDate) return b.lastDate - a.lastDate;
+    if (a.lastDate) return -1;
+    if (b.lastDate) return 1;
+    return b.count - a.count;
+  });
+
+  document.getElementById("salesresultcount").textContent =
+    results.length === 0
+      ? `該当なし（${rowsScanned.toLocaleString()}行をスキャン）`
+      : `${results.length}件の組合せ ・ 元データ${rowsMatched.toLocaleString()}行ヒット`;
+
+  renderSalesResults(results.slice(0, 50), results.length);
+}
+
+function renderSalesResults(items, totalCount) {
+  const el = document.getElementById("salesresults");
+  if (items.length === 0) {
+    renderSalesEmpty("該当する取引がありません<br><small>期間を広げる／条件を変えてみてください</small>", "🤔");
+    return;
+  }
+  const fmtD = d => d ? fmtDate(d, false) : "—";
+  const moreNote = totalCount > items.length ? `<div class="empty" style="padding:20px;color:var(--text-sub);">＋ ${totalCount - items.length}件 他にもあります（条件を絞ってください）</div>` : "";
+  el.innerHTML = items.map((g, idx) => `
+    <div class="result-card sales-card" data-idx="${idx}">
+      <div class="result-head">
+        <div class="result-name">${esc(g.productName)} ${g.spec ? `<small style="color:var(--text-sub)">${esc(g.spec)}</small>` : ""}</div>
+        <div class="result-code">${esc(g.productCode)}</div>
+      </div>
+      <div class="sales-customer-line">
+        <span class="sales-line-icon">🏢</span>
+        <span><b>${esc(g.custCode)}</b> ${esc(g.custName)}</span>
+      </div>
+      ${g.destCode || g.destName ? `
+      <div class="sales-customer-line">
+        <span class="sales-line-icon">🏪</span>
+        <span><b>${esc(g.destCode)}</b> ${esc(g.destName)}</span>
+      </div>` : ""}
+      ${g.supplierName ? `
+      <div class="sales-customer-line">
+        <span class="sales-line-icon">🚚</span>
+        <span><b>${esc(g.supplierCode)}</b> ${esc(g.supplierName)}</span>
+      </div>` : ""}
+      <div class="result-meta">
+        ${g.salesRepName ? `<span>👤 ${esc(g.salesRepCode)} ${esc(g.salesRepName)}</span>` : ""}
+        <span>📅 直近 ${fmtD(g.lastDate)}</span>
+        <span>🔁 ${g.count}回</span>
+        <span>📦 計${g.totalQty.toLocaleString()}${esc(g.unit)}</span>
+      </div>
+    </div>
+  `).join("") + moreNote;
+  el.querySelectorAll(".sales-card").forEach(card => {
+    card.addEventListener("click", () => openSalesDetail(items[parseInt(card.dataset.idx)]));
+  });
+}
+
+function buildMemoText(g, useAbbrev) {
+  const apply = (s) => useAbbrev ? abbreviateCorpName(applyAbbrevRules(s)) : applyAbbrevRules(s);
+  const c = apply(g.custName);
+  const dn = apply(g.destName);
+  if (g.destCode || g.destName) {
+    return `${g.custCode}-${g.destCode} ${c} ${dn}`;
+  }
+  return `${g.custCode} ${c}`;
+}
+
+function openSalesDetail(g) {
+  const memo = buildMemoText(g, true);
+  document.getElementById("modalcontent").innerHTML = `
+    <div class="modal-title">${esc(g.productName)}</div>
+    <div class="modal-subtitle">${g.spec ? esc(g.spec) : ""}</div>
+
+    <div class="code-hero">
+      <div>
+        <div class="code-hero-label">📋 商品コード</div>
+        <div class="code-hero-value">${productCodeDisplayHtml(g.productCode)}</div>
+      </div>
+      <button class="copy-btn" data-copy="${esc(g.productCode)}">📋 コピー</button>
+    </div>
+
+    ${g.supplierName ? `
+    <div class="section-title">🚚 仕入先（商品マスタより）</div>
+    <div class="supplier-card main" style="border-left-color: var(--primary);">
+      <span class="supplier-tag" style="background:var(--primary);">仕入先</span>
+      <div class="supplier-info">
+        <b>${esc(g.supplierName)}</b><br>
+        <span class="supplier-code-label">仕入先コード</span><span class="supplier-code-value">${esc(g.supplierCode)}</span>
+        ${g.auxSupplier ? `<br><small style="color:var(--text-sub)">補助仕入先: ${esc(g.auxSupplier.code)} ${esc(g.auxSupplier.name)}</small>` : ""}
+      </div>
+      <div class="supplier-actions">
+        <button class="copy-mini" data-copy="${esc(g.supplierCode)}" title="コピー">📋</button>
+      </div>
+    </div>` : (PRODUCT_BY_CODE.size === 0 ? `<div class="mismatch-warn">⚠️ 仕入先情報を表示するには、商品検索タブで商品マスタCSVを読み込んでください</div>` : "")}
+
+    <div class="section-title">🏢 取引先</div>
+    <div class="supplier-card main">
+      <span class="supplier-tag">取引先</span>
+      <div class="supplier-info">
+        <b>${esc(g.custName)}</b><br>
+        <span class="supplier-code-label">取引先コード</span><span class="supplier-code-value">${esc(g.custCode)}</span>
+      </div>
+      <div class="supplier-actions">
+        <button class="copy-mini" data-copy="${esc(g.custCode)}" title="コピー">📋</button>
+      </div>
+    </div>
+
+    ${g.destCode || g.destName ? `
+    <div class="section-title">🏪 納品先</div>
+    <div class="supplier-card sub">
+      <span class="supplier-tag">納品先</span>
+      <div class="supplier-info">
+        <b>${esc(g.destName)}</b><br>
+        <span class="supplier-code-label">納品先コード</span><span class="supplier-code-value">${esc(g.destCode)}</span>
+      </div>
+      <div class="supplier-actions">
+        <button class="copy-mini" data-copy="${esc(g.destCode)}" title="コピー">📋</button>
+      </div>
+    </div>` : ""}
+
+    ${g.salesRepName ? `
+    <div class="section-title">👤 担当者</div>
+    <div class="info-grid">
+      <dt>担当者コード</dt><dd class="code-cell">${esc(g.salesRepCode)}</dd><button class="copy-mini" data-copy="${esc(g.salesRepCode)}" title="コピー">📋</button>
+      <dt>担当者名</dt><dd>${esc(g.salesRepName)}</dd><span></span>
+    </div>` : ""}
+
+    <div class="section-title">📋 備考用テキスト</div>
+    <div class="memo-box">
+      <textarea class="memo-text" id="memotext" rows="2" spellcheck="false">${esc(memo)}</textarea>
+      <div class="memo-meta">
+        <span class="memo-count" id="memocount">${memo.length}字</span>
+        <label class="memo-check"><input type="checkbox" id="memoabbrev" checked> 株式会社→(株) に省略</label>
+        <button class="memo-reset" id="memoreset">↺ リセット</button>
+      </div>
+      <button class="copy-btn memo-copy-btn" data-copy-memo="1">📋 備考用テキストをコピー</button>
+    </div>
+
+    <div class="section-title">📊 過去実績</div>
+    <div class="info-grid">
+      <dt>直近納品日</dt><dd>${g.lastDate ? fmtDate(g.lastDate, false) : "—"}</dd><span></span>
+      <dt>納品回数</dt><dd>${g.count}回</dd><span></span>
+      <dt>合計数量</dt><dd>${g.totalQty.toLocaleString()} ${esc(g.unit)}</dd><span></span>
+    </div>
+  `;
+  document.getElementById("modal").hidden = false;
+  const memoEl = document.getElementById("memotext");
+  const memoCountEl = document.getElementById("memocount");
+  const memoAbbrev = document.getElementById("memoabbrev");
+  const memoReset = document.getElementById("memoreset");
+  const updateMemoCount = () => {
+    const len = memoEl.value.length;
+    memoCountEl.textContent = `${len}字`;
+    memoCountEl.classList.toggle("over", len > 60);
+  };
+  if (memoEl) memoEl.addEventListener("input", updateMemoCount);
+  if (memoAbbrev) memoAbbrev.addEventListener("change", () => {
+    memoEl.value = buildMemoText(g, memoAbbrev.checked);
+    updateMemoCount();
+  });
+  if (memoReset) memoReset.addEventListener("click", () => {
+    memoEl.value = buildMemoText(g, memoAbbrev.checked);
+    updateMemoCount();
+  });
+  updateMemoCount();
+  document.querySelectorAll("[data-copy-memo]").forEach(btn => {
+    btn.addEventListener("click", e => {
+      e.stopPropagation();
+      const text = memoEl.value;
+      navigator.clipboard.writeText(text).then(() => {
+        btn.classList.add("copied");
+        const orig = btn.textContent;
+        btn.textContent = "✓ 備考用テキスト コピー済";
+        setTimeout(() => { btn.classList.remove("copied"); btn.textContent = orig; }, 1500);
+        toast(`📋 備考用テキスト ${text.length}字 をコピー`);
+      });
+    });
+  });
+  bindCopyButtons();
+}
+
+// ===== UI =====
+function showStatus(text, loaded) {
+  document.getElementById("status-text").textContent = text;
+  document.getElementById("status").classList.toggle("loaded", !!loaded);
+}
+
+function showLoadedStatus() {
+  const ts = LOAD_TIMESTAMP;
+  const status = document.getElementById("status");
+  const text = document.getElementById("status-text");
+  if (ts) {
+    text.textContent = `${DATA.length.toLocaleString()}件 ・ 取込 ${fmtDate(ts, false)}`;
+    status.title = `取込日時: ${fmtDate(ts, true)}${LOAD_FILENAME ? "\nファイル: " + LOAD_FILENAME : ""}`;
+  } else {
+    text.textContent = `${DATA.length.toLocaleString()}件 読込済`;
+    status.title = "";
+  }
+  status.classList.add("loaded");
+  const meta = document.getElementById("loadinfo");
+  if (meta && ts) meta.textContent = `📅 データ取込日: ${fmtDate(ts, true)}`;
+}
+
+let toastTimer;
+function toast(msg, type) {
+  let t = document.querySelector(".toast");
+  if (t) t.remove();
+  t = document.createElement("div");
+  t.className = "toast" + (type ? " " + type : "");
+  t.textContent = msg;
+  document.body.appendChild(t);
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.remove(), 2400);
+}
+
+function updateSupplierHint() {
+  const hint = document.getElementById("supplierhint");
+  if (!hint) return;
+  if (PRODUCT_BY_CODE.size === 0) {
+    hint.textContent = "⚠️ 仕入先表示には商品マスタの読込が必要";
+    hint.style.color = "var(--warning)";
+  } else {
+    hint.textContent = `✓ 商品マスタ ${PRODUCT_BY_CODE.size.toLocaleString()}件 連携中`;
+    hint.style.color = "var(--success)";
+  }
+}
+
+// ===== イベント結線 =====
+const dz = document.getElementById("dropzone");
+const fi = document.getElementById("fileinput");
+document.getElementById("filebtn").addEventListener("click", () => fi.click());
+fi.addEventListener("change", e => { if (e.target.files[0]) loadFile(e.target.files[0]); });
+
+function getActiveTab() {
+  const t = document.querySelector(".tab.active");
+  return t ? t.dataset.tab : "search";
+}
+function getActiveDropzone() {
+  return getActiveTab() === "history" ? document.getElementById("salesdropzone") : dz;
+}
+
+["dragenter","dragover"].forEach(ev => {
+  document.body.addEventListener(ev, e => {
+    e.preventDefault();
+    const target = getActiveDropzone();
+    if (target && !target.hidden) target.classList.add("dragging");
+  });
+});
+document.body.addEventListener("dragleave", e => {
+  e.preventDefault();
+  if (e.target !== document.body) return;
+  dz.classList.remove("dragging");
+  const sd = document.getElementById("salesdropzone");
+  if (sd) sd.classList.remove("dragging");
+});
+document.body.addEventListener("drop", e => {
+  e.preventDefault();
+  dz.classList.remove("dragging");
+  const sd = document.getElementById("salesdropzone");
+  if (sd) sd.classList.remove("dragging");
+  const f = e.dataTransfer.files[0];
+  if (!f) return;
+  if (getActiveTab() === "history") loadSalesFile(f);
+  else loadFile(f);
+});
+
+const si = document.getElementById("searchinput");
+let searchTimer;
+si.addEventListener("input", () => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => search(si.value), 100);
+});
+document.getElementById("clearbtn").addEventListener("click", () => {
+  si.value = ""; si.focus(); search("");
+});
+document.getElementById("reloadbtn").addEventListener("click", () => fi.click());
+
+const sf = document.getElementById("supplierfilter");
+const sfLabel = document.getElementById("supplierlabel");
+sf.addEventListener("input", () => {
+  SUPPLIER_FILTER = sf.value.trim();
+  if (SUPPLIER_FILTER) {
+    const padded = padSupplierCode(SUPPLIER_FILTER);
+    const name = SUPPLIERS.get(padded);
+    if (name) {
+      sfLabel.textContent = `→ ${name}`;
+      sfLabel.className = "supplier-match found";
+    } else {
+      sfLabel.textContent = `→ 該当なし`;
+      sfLabel.className = "supplier-match notfound";
+    }
+  } else {
+    sfLabel.textContent = "";
+    sfLabel.className = "supplier-match";
+  }
+  search(si.value);
+});
+
+document.getElementById("filterchips").addEventListener("click", e => {
+  const btn = e.target.closest(".filter-chip");
+  if (!btn) return;
+  document.querySelectorAll("#filterchips .filter-chip").forEach(b => b.classList.remove("active"));
+  btn.classList.add("active");
+  DATE_FILTER_YEARS = parseInt(btn.dataset.years, 10);
+  if (si.value) search(si.value);
+});
+
+document.querySelectorAll(".tab").forEach(tab => {
+  tab.addEventListener("click", () => {
+    document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+    document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+    tab.classList.add("active");
+    document.getElementById("panel-" + tab.dataset.tab).classList.add("active");
+  });
+});
+
+const salesDz = document.getElementById("salesdropzone");
+const salesFi = document.getElementById("salesfileinput");
+document.getElementById("salesfilebtn").addEventListener("click", () => salesFi.click());
+salesFi.addEventListener("change", e => { if (e.target.files[0]) loadSalesFile(e.target.files[0]); });
+document.getElementById("salesreloadbtn").addEventListener("click", () => salesFi.click());
+
+salesDz.addEventListener("dragover", e => { e.preventDefault(); salesDz.classList.add("dragging"); });
+salesDz.addEventListener("dragleave", () => salesDz.classList.remove("dragging"));
+salesDz.addEventListener("drop", e => {
+  e.preventDefault(); e.stopPropagation();
+  salesDz.classList.remove("dragging");
+  const f = e.dataTransfer.files[0];
+  if (f) loadSalesFile(f);
+});
+
+let salesSearchTimer;
+const triggerSalesSearch = () => {
+  clearTimeout(salesSearchTimer);
+  salesSearchTimer = setTimeout(searchSales, 150);
+};
+["salescustomer","salesdestination","salesrep","salessupplier","salessearchinput"].forEach(id => {
+  document.getElementById(id).addEventListener("input", triggerSalesSearch);
+});
+
+setTimeout(updateSupplierHint, 200);
+document.getElementById("salesclearbtn").addEventListener("click", () => {
+  document.getElementById("salessearchinput").value = "";
+  triggerSalesSearch();
+});
+document.getElementById("salesfilterchips").addEventListener("click", e => {
+  const btn = e.target.closest(".filter-chip");
+  if (!btn) return;
+  document.querySelectorAll("#salesfilterchips .filter-chip").forEach(b => b.classList.remove("active"));
+  btn.classList.add("active");
+  SALES_PERIOD_MONTHS = parseInt(btn.dataset.months, 10);
+  searchSales();
+});
+
+document.getElementById("modalclose").addEventListener("click", closeModal);
+document.getElementById("modaloverlay").addEventListener("click", closeModal);
+document.addEventListener("keydown", e => { if (e.key === "Escape") { closeModal(); closeDictModal(); } });
+
+function closeDictModal() { document.getElementById("dictmodal").hidden = true; }
+document.getElementById("dictbtn").addEventListener("click", () => {
+  document.getElementById("dicttext").value = rulesToText(ABBREV_RULES);
+  document.getElementById("dictcount").textContent = `${ABBREV_RULES.length} 個のルール`;
+  document.getElementById("dictmodal").hidden = false;
+  setTimeout(() => document.getElementById("dicttext").focus(), 50);
+});
+document.getElementById("dictclose").addEventListener("click", closeDictModal);
+document.getElementById("dictoverlay").addEventListener("click", closeDictModal);
+document.getElementById("dicttext").addEventListener("input", () => {
+  const rules = parseAbbrevRules(document.getElementById("dicttext").value);
+  document.getElementById("dictcount").textContent = `${rules.length} 個のルール`;
+});
+document.getElementById("dictsave").addEventListener("click", async () => {
+  const text = document.getElementById("dicttext").value;
+  ABBREV_RULES = parseAbbrevRules(text);
+  await saveAbbrevRules();
+  closeDictModal();
+  toast(`💾 辞書を保存（${ABBREV_RULES.length}ルール）`);
+});
+
+(async () => { ABBREV_RULES = await loadAbbrevRules(); })();
+
+renderEmpty("商品マスタCSVを読み込んでください", "📥");
+
+(async () => {
+  const cached = await loadCacheData();
+  if (cached && cached.data && cached.data.length > 0) {
+    const ts = new Date(cached.timestamp);
+    const pad = n => String(n).padStart(2, "0");
+    const dateStr = `${ts.getFullYear()}/${pad(ts.getMonth()+1)}/${pad(ts.getDate())} ${pad(ts.getHours())}:${pad(ts.getMinutes())}`;
+    const dz2 = document.getElementById("dropzone");
+    const box = document.createElement("div");
+    box.id = "cacheoption";
+    box.className = "cache-option";
+    box.innerHTML = `
+      <button class="cache-load-btn" id="loadcachebtn">
+        <span class="cache-icon">💾</span>
+        <span class="cache-text">
+          <b>前回のデータを使う</b>
+          <small>${cached.data.length.toLocaleString()}件 ・ 最終読込: ${dateStr}</small>
+        </span>
+      </button>
+      <div class="cache-or">または、新しいCSVを下にドロップ</div>
+    `;
+    dz2.parentNode.insertBefore(box, dz2);
+    document.getElementById("loadcachebtn").addEventListener("click", () => {
+      activateData(cached.data, "💾 前回データから", cached.timestamp, cached.filename);
+    });
+  }
+  const salesCached = await loadSalesCacheData();
+  if (salesCached && salesCached.data && salesCached.data.length > 0) {
+    const ts = new Date(salesCached.timestamp);
+    const pad = n => String(n).padStart(2, "0");
+    const dateStr = `${ts.getFullYear()}/${pad(ts.getMonth()+1)}/${pad(ts.getDate())} ${pad(ts.getHours())}:${pad(ts.getMinutes())}`;
+    const sdz = document.getElementById("salesdropzone");
+    const box = document.createElement("div");
+    box.id = "salescacheoption";
+    box.className = "cache-option";
+    box.innerHTML = `
+      <button class="cache-load-btn" id="salesloadcachebtn">
+        <span class="cache-icon">💾</span>
+        <span class="cache-text">
+          <b>前回の納品実績を使う</b>
+          <small>${salesCached.data.length.toLocaleString()}件 ・ 最終読込: ${dateStr}</small>
+        </span>
+      </button>
+      <div class="cache-or">または、新しいCSVを下にドロップ</div>
+    `;
+    sdz.parentNode.insertBefore(box, sdz);
+    document.getElementById("salesloadcachebtn").addEventListener("click", () => {
+      activateSales(salesCached.data, "💾 前回データから", salesCached.timestamp, salesCached.filename);
+    });
+  }
+})();
+</script>
+</body>
+</html>
